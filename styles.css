@@ -100,6 +100,7 @@ nav a,.lang {padding-block:12px}
 .heading {margin-bottom:30px}
 .heading p,.heading a {font-size:15px; text-align:right}
 .heading a,.guide a:not(.btn),.map-links a {color:var(--green); font-weight:600}
+.heading .group-rate {display:inline-block; padding-block:8px; text-decoration:underline; text-underline-offset:3px}
 .rooms {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px}
 .rooms article {display:flex; flex-direction:column; align-items:start}
 .room-photo {position:relative; width:100%}
@@ -677,4 +678,31 @@ nav a:hover {text-decoration:none}
   .stay-hours dd {font-size:clamp(20px,5.9vw,26px)}
   .stay-hours p {max-width:52ch}
   .home .faq {gap:4px}
+}
+
+/* Language switcher works with the native disclosure, even without JavaScript. */
+header details.lang {position:relative; flex:none; display:block; padding:0; border:0}
+.lang summary {min-height:44px; padding:8px; gap:7px; font-size:14px; font-weight:600}
+.lang summary::after,.lang[open] summary::after {
+  content:""; color:inherit; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0;
+  transform:translateY(-2px) rotate(45deg)
+}
+.lang[open] summary::after {transform:translateY(2px) rotate(225deg)}
+.languages {
+  position:absolute; top:calc(100% + 5px); right:0; min-width:155px; padding:6px;
+  background:var(--paper); border:1px solid var(--rule); border-radius:14px;
+  box-shadow:0 15px 40px #10281d2b
+}
+header .lang .languages a,.home:not(.scrolled) header .languages a {
+  display:block; padding:11px 16px; border-radius:9px; color:var(--ink)
+}
+.languages a:hover,.languages a:focus-visible {background:var(--linen); text-decoration:none}
+@media(min-width:1001px) and (max-width:1220px) {
+  .top {gap:10px; width:96%}
+  .top nav {gap:13px; font-size:14px}
+  .top .call {padding-inline:12px}
+}
+@media(max-width:700px) {
+  .lang summary {padding-inline:7px}
+  .room-title h3 {hyphens:auto}
 }

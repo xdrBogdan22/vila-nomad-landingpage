@@ -1,5 +1,18 @@
-const english = document.documentElement.lang === 'en';
-const text = (ro, en) => english ? en : ro;
+const language = document.documentElement.lang;
+const text = (ro, en, de, hu, it) => ({ro, en, de, hu, it})[language] ?? ro;
+const languages = document.querySelector('details.lang');
+languages?.addEventListener('toggle', () => {
+  if (languages.open) toggleNav(false);
+});
+document.addEventListener('click', event => {
+  if (languages?.open && !languages.contains(event.target)) languages.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && languages?.open) {
+    languages.open = false;
+    languages.querySelector('summary').focus();
+  }
+});
 const menu = document.querySelector('#menu');
 const nav = document.querySelector('#nav');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -80,7 +93,7 @@ function track(action, placement) {
   const now = Date.now();
   if (now - (lastClick.get(action) || 0) < 1500) return;
   lastClick.set(action,now);
-  const page = english ? 'en' : location.pathname === '/' ? 'home' : 'guide';
+  const page = language === 'en' ? 'en' : document.body.classList.contains('home') ? 'home' : 'guide';
   const body = JSON.stringify({action, placement, page, source:referral});
   fetch('/api/contact', {
     method:'POST', body, keepalive:true, credentials:'omit', referrerPolicy:'no-referrer'
@@ -109,9 +122,13 @@ const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest'
 const choices = document.createElement('div');
 choices.className = 'date-choices';
 choices.setAttribute('role','group');
-choices.setAttribute('aria-label', text('Sejur de o noapte', 'One-night stay'));
+choices.setAttribute('aria-label', text('Sejur de o noapte', 'One-night stay', 'Eine Übernachtung', 'Egy éjszaka', 'Una notte'));
 start.closest('.pair').before(choices);
-for (const [offset, label] of [text('O noapte de azi', 'Tonight'), text('O noapte de mâine', 'Tomorrow night')].entries()) {
+const shortcuts = [
+  text('O noapte de azi', 'Tonight', 'Heute Nacht', 'Ma éjjel', 'Stanotte'),
+  text('O noapte de mâine', 'Tomorrow night', 'Morgen Nacht', 'Holnap éjjel', 'Domani notte')
+];
+for (const [offset, label] of shortcuts.entries()) {
   const shortcut = document.createElement('button');
   shortcut.type = 'button';
   shortcut.textContent = label;
@@ -145,11 +162,14 @@ function setDates() {
   feeNote.hidden = !nextYear;
   feeNote.textContent = nextYear ? text(
     'Taxele afișate sunt pentru 2026. Gazda îți confirmă totalul pentru perioada aleasă.',
-    'The local charges shown apply to 2026. Your host will confirm the total for your dates.'
+    'The local charges shown apply to 2026. Your host will confirm the total for your dates.',
+    'Die angegebenen Abgaben gelten für 2026. Wir bestätigen den Gesamtpreis für Ihre Reisedaten.',
+    'A feltüntetett helyi adó 2026-ra vonatkozik. A pontos összeget a választott időszakra visszaigazoljuk.',
+    'Le tasse indicate si riferiscono al 2026. Ti confermiamo il totale per le tue date.'
   ) : '';
 }
 function displayDate(input) {
-  return new Date(input.value).toLocaleDateString(text('ro-RO','en-GB'), {
+  return new Date(input.value).toLocaleDateString(text('ro-RO','en-GB','de-DE','hu-HU','it-IT'), {
     day:'numeric', month:'long', year:'numeric', timeZone:'UTC'
   });
 }
@@ -186,13 +206,22 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   setDates();
   if (!form.reportValidity()) return;
-  const message = [text('Bună ziua! Vă scriu de pe site-ul Vila Nomad. Aș dori să verific disponibilitatea.', 'Hello! I’m contacting you from the Vila Nomad website. I’d like to check availability.')];
+  const message = [text(
+    'Bună ziua! Vă scriu de pe site-ul Vila Nomad. Aș dori să verific disponibilitatea.',
+    'Hello! I’m contacting you from the Vila Nomad website. I’d like to check availability.',
+    'Hallo! Ich habe die Website der Vila Nomad besucht. Haben Sie ein Zimmer frei?',
+    'Jó napot! A Vila Nomad honlapjáról írok. Érdeklődnék, van-e szabad szobájuk.',
+    'Buongiorno! Vi scrivo dal sito di Vila Nomad. Avete una camera disponibile?'
+  )];
   if (guideQuestion && !(singleNight && start.value)) message.push(guideQuestion);
-  if (room.value) message.push(text('Preferință: ', 'Room: ') + room.selectedOptions[0].textContent + '.');
-  if (start.value) message.push(displayDate(start) + ' – ' + displayDate(end) + '.');
-  if (adults.value) message.push(text('Adulți: ', 'Adults: ') + adults.value + text('. Copii: ', '. Children: ') + children.value + '.');
+  if (room.value) message.push(text('Preferință: ', 'Room: ', 'Zimmer: ', 'Szoba: ', 'Camera: ') + room.selectedOptions[0].textContent + '.');
+  if (start.value) message.push(displayDate(start) + ' – ' + displayDate(end).replace(/\.$/, '') + '.');
+  if (adults.value) message.push(text('Adulți: ', 'Adults: ', 'Erwachsene: ', 'Felnőttek: ', 'Adulti: ') + adults.value +
+    text('. Copii: ', '. Children: ', '. Kinder: ', '. Gyerekek: ', '. Bambini: ') + children.value + '.');
   if (form.querySelector('#extend')?.checked) message.push('Dacă este nevoie, aș putea prelungi sejurul cu o noapte?');
-  message.push(text('Care este prețul total cu toate taxele incluse?', 'What is the total price including all charges?'));
+  message.push(text('Care este prețul total cu toate taxele incluse?', 'What is the total price including all charges?',
+    'Wie hoch ist der Gesamtpreis inklusive aller Abgaben?', 'Mennyi a teljes ár az összes adóval együtt?',
+    'Qual è il prezzo totale, tasse incluse?'));
   track('whatsapp_click', placement);
   const url = new URL(direct.href);
   url.searchParams.set('text', message.join(' '));
@@ -274,7 +303,9 @@ function setupGallery() {
     clearTimeout(timer);
     const active = playing && visible && !document.hidden && !document.querySelector('dialog[open]');
     showcase.classList.toggle('frozen', !active);
-    pause.setAttribute('aria-label', playing ? text('Oprește prezentarea', 'Pause slideshow') : text('Pornește prezentarea', 'Play slideshow'));
+    pause.setAttribute('aria-label', playing
+      ? text('Oprește prezentarea', 'Pause slideshow', 'Diashow anhalten', 'Diavetítés szüneteltetése', 'Pausa presentazione')
+      : text('Pornește prezentarea', 'Play slideshow', 'Diashow starten', 'Diavetítés indítása', 'Avvia presentazione'));
     const symbol = pause.querySelector('use');
     symbol.setAttribute('href', symbol.getAttribute('href').split('#')[0] + (playing ? '#pause' : '#play'));
     if (active) timer = setTimeout(() => changeCover(1), 9000);
